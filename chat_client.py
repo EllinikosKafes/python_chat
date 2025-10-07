@@ -1,22 +1,34 @@
 import socket
+import threading
 
-done = False
-# Create client socket
-client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-client_socket.connect(("127.0.0.1", 5000))
+HOST = '127.0.0.1'   # change this to your server IP if on LAN
+PORT = 5555
 
-print("Connected to the server!")
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect((HOST, PORT))
 
-username = input("Type in your username:")
-client_socket.sendall(username.encode())
+def receive_messages():
+    while True:
+        try:
+            message = client.recv(1024).decode()
+            if not message:
+                break
+            print(message)
+        except:
+            print("⚠️ Disconnected from server.")
+            break
 
-# Chat loop
-while not done:
-    message = input(f"{username}: ")
-    client_socket.sendall(message.encode())
+# start listening thread
+threading.Thread(target=receive_messages, daemon=True).start()
 
-    data = client_socket.recv(1024).decode()
-    if data=="quit":
-        done = True
-    else:
-        print("Server:", data)
+# send username first
+username = input("Enter your username: ")
+client.send(username.encode())
+
+# main loop for sending messages
+while True:
+    msg = input("")
+    if msg.lower() == "exit":
+        client.close()
+        break
+    client.send(f"{username}: {msg}".encode())
